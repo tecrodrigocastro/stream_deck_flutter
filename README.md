@@ -1,179 +1,168 @@
-# base_clean_arch_bloc
+# Painel de live
 
-[Versão em português](README.pt-BR.md)
+[English version](README.en.md)
 
-A Flutter **template** for Clean Architecture (Robert C. Martin) with BLoC for state management, following SOLID and clear separation of concerns.
+App Flutter estilo **Stream Deck** para controlar o OBS pelo celular durante a live: troca de cenas com um toque, mixer de áudio e (em breve) macros. Feito para rodar num celular velho ao lado do teclado, falando com o OBS pela rede local via obs-websocket v5.
 
-This repo is meant to be cloned/copied as the starting point for a new app, not extended into a product itself. The `auth` feature is the fully-implemented reference every new feature should imitate; `home` and `base` are minimal placeholders.
+![Telas do app: Conectar, Cenas, Áudio, Macros e Ajustes](docs/images/telas.png)
 
-> **Working with AI assistants**: this project ships a `CLAUDE.md`, `.claude/rules/` and a `.claude/skills/new-feature/` scaffolding skill so Claude Code (or any assistant that reads `CLAUDE.md`) already knows the architecture, naming conventions and how to generate a new feature end-to-end.
+> As imagens deste README são o **design do app** (canvas de design), não capturas de tela. O que já está implementado está na tabela de [status](#status).
 
-### Feature scaffolding
+O projeto nasceu do template [`base_clean_arch_bloc`](https://github.com/tecrodrigocastro/base_clean_arch_bloc) (Clean Architecture + BLoC) e é desenvolvido em live no canal [@redrodrigoc](https://www.youtube.com/@redrodrigoc).
 
-New features follow the same domain/data/presentation shape as `auth`. Instead of copying files by hand, generate one with [Mason](https://pub.dev/packages/mason_cli):
+## Status
+
+| Tela | Rota | Estado |
+|---|---|---|
+| Conectar ao OBS | `/conectar` | Pronta: endereço, porta e senha, reconexão automática |
+| Cenas | `/cenas` | Pronta: grade de cenas, troca no ar, atualiza por evento |
+| Áudio | `/audio` | Pronta: mute, volume em dB e medidor por fonte |
+| Macros | `/macros` | Em breve |
+| Ajustes | `/ajustes` | Parcial: desconectar do OBS e catálogo do design system (debug) |
+
+Ainda fora do app, mas já desenhado: card "Ao vivo" com timer e Encerrar, teclas rápidas (mic, gravar), "Procurar OBS na rede" e o layout em paisagem.
+
+> **Atenção:** o fluxo com o OBS ainda não foi exercitado contra um OBS real em todas as telas. Se algo não aparecer (por exemplo a captura do PS5 ou do Mac na aba Áudio), abra uma issue ou veja [Áudio](#áudio).
+
+## Telas
+
+<table>
+  <tr>
+    <td align="center" width="20%"><img src="docs/images/conectar.png" alt="Tela Conectar ao OBS"><br><b>Conectar</b></td>
+    <td align="center" width="20%"><img src="docs/images/cenas.png" alt="Tela de cenas com card Ao vivo"><br><b>Cenas</b></td>
+    <td align="center" width="20%"><img src="docs/images/audio.png" alt="Tela de áudio com faders"><br><b>Áudio</b></td>
+    <td align="center" width="20%"><img src="docs/images/macros.png" alt="Tela de macros"><br><b>Macros</b></td>
+    <td align="center" width="20%"><img src="docs/images/ajustes.png" alt="Tela de ajustes"><br><b>Ajustes</b></td>
+  </tr>
+</table>
+
+Na horizontal o app vira um Stream Deck de bolso: cenas em teclas grandes e o estado da live sempre visível ao lado.
+
+![Cenas em paisagem](docs/images/cenas-paisagem.png)
+
+## Como usar
+
+1. No OBS, abra **Ferramentas > Configurações do servidor WebSocket** e ative o servidor (porta padrão `4455`). Defina uma senha.
+2. Celular e PC precisam estar **na mesma rede Wi-Fi**.
+3. Abra o app, informe o endereço do PC (ex.: `192.168.0.12`), a porta e a senha, e toque em **Conectar**.
+4. Nas próximas vezes o app conecta sozinho. Para desligar isso, use **Desconectar** nos Ajustes.
+
+> **Segurança:** use só em rede local e nunca exponha a porta `4455` na internet. A última conexão (endereço, porta e senha) fica salva em texto simples no armazenamento do app (`shared_preferences`).
+
+### Áudio
+
+O OBS não informa se uma fonte tem áudio, então a aba filtra pelo tipo da fonte (microfone, áudio do desktop, placas de captura, mídia e navegador). Se uma fonte não aparecer, inclua o tipo dela em `lib/src/app/features/audio/data/datasources/audio_input_kinds.dart`.
+
+## Rodando o projeto
+
+Requisitos: Flutter SDK `^3.5.1`.
 
 ```bash
-dart pub global activate mason_cli
-mason get   # once per clone, registers bricks/feature/ from mason.yaml
-mason make feature --feature_name product --action_name create --fields "id:String,name:String,price:double" -o .
+git clone https://github.com/tecrodrigocastro/stream_deck_flutter.git
+cd stream_deck_flutter
+flutter pub get
+flutter run
 ```
 
-This generates the entity, DTO, repository interface/impl, usecase, validator, model, datasource, BLoC (+event/state) and matching tests for that one action. Add `--generate_page` to also generate a page. Wiring the new feature into `lib/src/core/DI/dependency_injector.dart` is still a manual step - see the `auth` block there for the shape to follow.
+Plataformas e permissões para falar `ws://` na rede local:
 
-## Architecture
+- **Android:** `INTERNET` e `usesCleartextTraffic` no manifest.
+- **iOS:** `NSAllowsLocalNetworking` e o texto de uso da rede local no `Info.plist`. Deployment target 15.0.
+
+Build:
+
+```bash
+flutter build apk     # Android
+flutter build ios     # iOS
+```
+
+## Design system RED
+
+Escuro, vermelho "ao vivo" e rosa de destaque, com corte diagonal no canto superior direito. Fontes Chakra Petch (títulos e números) e Barlow (corpo), empacotadas em `assets/fonts/`, então funciona offline. Tokens, tema e 15 componentes `Red*Widget` ficam em `lib/src/core/design_system/` (veja o [README da pasta](lib/src/core/design_system/README.md)). Com o app em debug, **Ajustes > Design system** abre o catálogo na rota `/design-system`.
+
+<table>
+  <tr>
+    <td><img src="docs/images/ds-cores.png" alt="Design system: cores"></td>
+    <td><img src="docs/images/ds-tipografia.png" alt="Design system: tipografia"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/ds-componentes.png" alt="Design system: componentes"></td>
+    <td><img src="docs/images/ds-icones.png" alt="Design system: ícones"></td>
+  </tr>
+</table>
+
+## Arquitetura
+
+Clean Architecture com BLoC, uma pasta por feature:
 
 ```
 lib/
 ├── src/
-│   ├── app/
-│   │   └── features/                # One folder per feature/module
-│   │       └── auth/                # Reference feature - copy this shape for new features
-│   │           ├── data/            # Models, datasources, repository implementations
-│   │           ├── domain/          # Entities, DTOs, repository interfaces, usecases, validators
-│   │           ├── infrastructure/  # Feature-specific interceptors/services
-│   │           └── presentation/    # BLoC, pages, widgets
-│   └── core/                        # Shared, feature-agnostic code
-│       ├── DI/                      # Dependency injection setup (get_it)
-│       ├── cache/                   # Cache abstraction
-│       ├── client_http/             # Dio wrapper with interceptors
-│       ├── errors/                  # Exception hierarchy
-│       ├── extensions/
-│       ├── interfaces/              # UseCase contract
-│       ├── services/                # Cross-feature services (e.g. SessionService)
-│       └── utils/
+│   ├── app/features/
+│   │   ├── obs_connection/   # Conexão, handshake e reconexão automática
+│   │   ├── scenes/           # Lista e troca de cenas
+│   │   ├── audio/            # Mixer: mute, volume e medidor
+│   │   ├── settings/         # Ajustes
+│   │   ├── base/             # Shell com a barra de navegação
+│   │   └── auth/             # Feature de referência do template (sem uso no app)
+│   └── core/
+│       ├── DI/               # get_it
+│       ├── obs/              # IObsRequester: pedidos e eventos do OBS
+│       ├── design_system/    # Tokens, tema e componentes Red*
+│       ├── cache/ client_http/ errors/ extensions/ interfaces/ services/ utils/
 ├── app_widget.dart
 ├── main.dart
 └── routes.dart
 ```
 
-### Layers
-
-- **Domain**: entities, usecases, repository interfaces, validators. No dependency on any other layer.
-- **Data**: models (extend entities), datasources, repository implementations. Depends only on domain.
-- **Presentation**: BLoC, pages, widgets. Depends only on domain (usecases), never on datasources/repositories directly.
-- **Infrastructure**: interceptors and services specific to one feature.
-
-### Data flow
+Cada feature segue `domain/` (entidades, DTOs, interfaces de repositório, usecases, validators), `data/` (models, datasources, repositórios) e `presentation/` (BLoC, páginas, widgets). O fluxo é:
 
 ```
-UI -> BLoC -> Use Case -> Repository (interface) -> Repository (impl) -> Data Source -> API / local storage
+UI -> BLoC -> UseCase -> Repository (interface) -> Repository (impl) -> DataSource -> OBS / armazenamento local
 ```
 
-Full conventions (naming table, SOLID mapping, dependency rule) live in `.claude/rules/`.
+Pontos que valem conhecer:
 
-## Main dependencies
+- **Protocolo obs-websocket v5** em `obs_connection/`: Hello, Identify e Identified, com senha por SHA-256. As features `scenes` e `audio` dependem só de `IObsRequester` (`core/obs/`), nunca do WebSocket.
+- **Result pattern:** repositórios e usecases retornam `AsyncResult<T>` (`result_dart`); só a camada `data` captura exceções.
+- **DI central** em `lib/src/core/DI/dependency_injector.dart`.
+- Convenções completas (nomes, SOLID, regra de dependência) em `.claude/rules/`.
 
-**State and architecture**
-- `flutter_bloc` - reactive state management
-- `get_it` - dependency injection / service locator
-- `equatable` - value equality for BLoC states/events
+### Stack
 
-**Navigation**
-- `go_router` - declarative, type-safe routing
+`flutter_bloc`, `equatable`, `get_it`, `go_router`, `result_dart`, `lucid_validation`, `shared_preferences`, `web_socket_channel`, `crypto`, `dio` (atrás de `core/client_http/`).
 
-**Networking**
-- `dio` - HTTP client with interceptors
-- `logger` - structured logging
-
-**Persistence**
-- `shared_preferences` - local key-value storage
-
-**Utilities**
-- `result_dart` - `Success`/`Failure` result pattern instead of throwing across layers
-- `lucid_validation` - declarative field validation
-- `intl` - i18n and formatting
-
-**UI**
-- `gap`, `shimmer`
-
-**AI-driven runtime testing**
-- `marionette_flutter`, `marionette_logger` - lets an AI agent (Claude Code, Cursor, etc.) drive the running app: inspect the widget tree, tap, enter text, scroll, screenshot, and read logs. See [AI-driven runtime testing](#ai-driven-runtime-testing) below.
-
-## Key patterns
-
-- **Result pattern**: repository and usecase methods return `AsyncResult<T>` (`result_dart`); only the data layer catches exceptions and converts them into `BaseException` subclasses.
-- **Dependency injection**: all bindings are centralized in `lib/src/core/DI/dependency_injector.dart` (get_it), which makes swapping implementations (e.g. mock vs real repository) and unit testing straightforward.
-- **Structured error handling**: an exception hierarchy under `lib/src/core/errors/` maps HTTP failures to domain-meaningful errors.
-
-## Design system
-
-Tokens, tema e componentes em `lib/src/core/design_system/` (veja o README da pasta). Catálogo visual na rota `/design-system` (debug).
-
-## Conexão com o OBS
-
-`lib/src/app/features/obs_connection/` fala o protocolo obs-websocket v5 (Hello, Identify, Identified, com senha por SHA-256) via `web_socket_channel`. Guarda a última conexão (endereço, porta e senha, em texto simples no armazenamento do app) e conecta sozinho ao abrir o app; "Desconectar" nos Ajustes desliga isso. Pedidos e eventos passam por `IObsRequester` (`core/obs/`), que as features consomem sem conhecer o WebSocket. A feature `scenes` lista as cenas, troca a cena no ar e acompanha mudanças por evento. A feature `audio` mostra o mixer (mute, volume em dB e medidor de nível de cada fonte de áudio).
-
-- Android: `usesCleartextTraffic` e `INTERNET` no manifest, porque o OBS usa `ws://` na rede local.
-- iOS: `NSAllowsLocalNetworking` e o texto de uso da rede local no `Info.plist`.
-- Use só em rede local. Nunca exponha a porta 4455 na internet.
-
-## Tests
-
-The `auth` feature has full-layer test coverage as the reference to follow: unit tests for entities, DTOs, usecases, repositories and datasources; a BLoC test suite covering states/events/transitions; and a widget test for the login page.
+## Testes
 
 ```bash
-flutter test                    # all tests
-flutter test test/unit/         # unit tests only
-flutter test test/widget/       # widget tests only
+flutter analyze
+flutter test
 flutter test --coverage
+flutter test test/unit/audio/presentation/bloc/audio_bloc_test.dart   # um arquivo
 ```
 
-## AI-driven runtime testing
+Há testes unitários e de widget para `obs_connection`, `scenes`, `audio`, `auth` e o design system. O CI (`.github/workflows/integration.yaml`) roda análise e testes a cada push e PR; build e release só nas tags `v*.*.*` (detalhes em [`.github/README_CICD.pt-BR.md`](.github/README_CICD.pt-BR.md)).
 
-The app is wired up for [Marionette MCP](https://github.com/leancodepl/marionette_mcp) - `MarionetteBinding` is initialized in `lib/main.dart` (debug builds only), with app logs (via `package:logger`) forwarded to it so an agent's `get_logs` call returns real signal. To drive the app:
+## Trabalhando com IA
+
+O projeto traz `CLAUDE.md`, `.claude/rules/` e a skill `new-feature` para o Claude Code (ou qualquer assistente que leia `CLAUDE.md`) conhecer a arquitetura. Novas features podem ser geradas com o [Mason](https://pub.dev/packages/mason_cli):
 
 ```bash
-dart pub global activate marionette_mcp
-claude mcp add --transport stdio marionette -- marionette_mcp   # or your agent's equivalent
-flutter run   # copy the ws://... VM service URI from the console
+dart pub global activate mason_cli
+mason get
+mason make feature --feature_name macros --action_name run --fields "id:String,name:String" -o .
 ```
 
-Then ask your agent to connect using that URI and interact with the app (tap buttons, enter text, read logs, take screenshots). See the [Marionette docs](https://github.com/leancodepl/marionette_mcp/blob/main/docs/getting-started.md) for the full tool reference and the [Configuration guide](https://github.com/leancodepl/marionette_mcp/blob/main/docs/configuration.md) if you introduce a custom design system (standard Material widgets work with no extra setup).
+O app também tem o [Marionette MCP](https://github.com/leancodepl/marionette_mcp) ligado (só em debug): depois de `flutter run`, um agente conecta na URI `ws://` impressa no console e toca, digita, tira screenshot e lê logs. Veja a [documentação](https://github.com/leancodepl/marionette_mcp/blob/main/docs/getting-started.md).
 
-## Getting started
+## Contribuindo
 
-Requirements: Flutter SDK `^3.5.1`.
+1. Faça um fork
+2. Crie uma branch (`git checkout -b feat/minha-feature`)
+3. Faça os commits
+4. Dê push na branch
+5. Abra um Pull Request para a `main`
 
-```bash
-git clone https://github.com/tecrodrigocastro/base_clean_arch_bloc.git
-cd base_clean_arch_bloc
-flutter pub get
-flutter run
-```
+## Licença
 
-### Build
-
-```bash
-flutter build apk     # Android
-flutter build ios      # iOS
-flutter build web      # Web
-```
-
-### CI/CD
-
-`.github/workflows/integration.yaml` runs tests on every push/PR and builds, signs, and ships (GitHub Release + Play Store + TestFlight) on `v*.*.*` tags. Setup instructions and required secrets are in `.github/README_CICD.md`.
-
-## Using this template for a new project
-
-This repo is a [GitHub template repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template) - use the "Use this template" button on GitHub, or via the CLI:
-
-```bash
-gh repo create my-app --template tecrodrigocastro/base_clean_arch_bloc
-```
-
-1. Clone/copy the repo and rename the package (`pubspec.yaml`, `applicationId`/`namespace` in `android/app/build.gradle`, iOS bundle identifier).
-2. Delete or replace the `auth` feature's content with your own first feature, keeping the same folder/file shape.
-3. Update `CLAUDE.md` with anything project-specific once it diverges from this template.
-4. Configure the secrets described in `.github/README_CICD.md` if you intend to use the CI/CD pipeline.
-
-## Contributing
-
-1. Fork the project
-2. Create a feature branch (`git checkout -b feature/new-feature`)
-3. Commit your changes
-4. Push to the branch
-5. Open a Pull Request
-
-## License
-
-MIT - see [LICENSE](LICENSE).
+MIT, veja [LICENSE](LICENSE).
