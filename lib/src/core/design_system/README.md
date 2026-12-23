@@ -15,7 +15,7 @@ import 'package:base_clean_arch_bloc/src/core/design_system/design_system.dart';
 | `theme/` | `RedTheme.dark`, usado no `MaterialApp` |
 | `widgets/` | componentes `Red*Widget` |
 
-Para ver tudo na tela, rode o app em debug e toque na paleta da Home (rota `/design-system`).
+Para ver tudo na tela, rode o app em debug e abra Ajustes, "Design system" (rota `/design-system`).
 
 ## Regras
 
